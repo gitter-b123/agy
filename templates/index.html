@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Explorer</title>
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono for code -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="stars-container"></div>
+    <div class="glow-orb glow-orb-1"></div>
+    <div class="glow-orb glow-orb-2"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-logo">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-database"></i>
+                    <i class="fa-solid fa-bolt super-bolt"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>BigQuery</h1>
+                    <span>Release Notes Explorer</span>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <div class="last-updated-badge" id="last-updated-badge">
+                    <span class="dot pulse"></span>
+                    <span class="text">Checking for updates...</span>
+                </div>
+                <button class="btn btn-primary btn-refresh" id="btn-refresh" title="Refresh feed data">
+                    <i class="fa-solid fa-arrows-rotate" id="refresh-icon"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Stats Grid & Search -->
+        <section class="control-panel">
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="search-input" placeholder="Search release notes by keyword (e.g. Gemini, SQL, table)...">
+                <button id="search-clear-btn" class="search-clear-btn" style="display: none;">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="stats-overview">
+                <div class="stat-card" data-filter="all" id="stat-all">
+                    <div class="stat-icon bg-blue"><i class="fa-solid fa-list-check"></i></div>
+                    <div class="stat-content">
+                        <span class="stat-value" id="count-all">-</span>
+                        <span class="stat-label">Total Updates</span>
+                    </div>
+                </div>
+                <div class="stat-card" data-filter="Feature" id="stat-feature">
+                    <div class="stat-icon bg-green"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+                    <div class="stat-content">
+                        <span class="stat-value" id="count-feature">-</span>
+                        <span class="stat-label">Features</span>
+                    </div>
+                </div>
+                <div class="stat-card" data-filter="Change" id="stat-change">
+                    <div class="stat-icon bg-indigo"><i class="fa-solid fa-circle-nodes"></i></div>
+                    <div class="stat-content">
+                        <span class="stat-value" id="count-change">-</span>
+                        <span class="stat-label">Changes</span>
+                    </div>
+                </div>
+                <div class="stat-card" data-filter="Announcement" id="stat-announcement">
+                    <div class="stat-icon bg-purple"><i class="fa-solid fa-bullhorn"></i></div>
+                    <div class="stat-content">
+                        <span class="stat-value" id="count-announcement">-</span>
+                        <span class="stat-label">Announcements</span>
+                    </div>
+                </div>
+                <div class="stat-card" data-filter="Issue" id="stat-issue">
+                    <div class="stat-icon bg-orange"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                    <div class="stat-content">
+                        <span class="stat-value" id="count-issue">-</span>
+                        <span class="stat-label">Issues & Fixes</span>
+                    </div>
+                </div>
+                <div class="stat-card" data-filter="Breaking" id="stat-breaking">
+                    <div class="stat-icon bg-red"><i class="fa-solid fa-skull-crossbones"></i></div>
+                    <div class="stat-content">
+                        <span class="stat-value" id="count-breaking">-</span>
+                        <span class="stat-label">Breaking</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Filter active banner -->
+            <div class="filter-status-bar" id="filter-status-bar" style="display: none;">
+                <span>Showing filtered results for: <strong id="filter-text">Feature</strong></span>
+                <button class="btn-clear-filter" id="btn-clear-filter">
+                    Clear Filters <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Loading State -->
+            <div class="loading-state" id="loading-state">
+                <div class="spinner-outer">
+                    <div class="spinner-inner"></div>
+                    <i class="fa-solid fa-database spinner-logo"></i>
+                </div>
+                <h3>Fetching BigQuery Release Notes</h3>
+                <p>Connecting to Google Cloud feeds and parsing the latest updates...</p>
+            </div>
+
+            <!-- Error State -->
+            <div class="error-state" id="error-state" style="display: none;">
+                <div class="error-icon"><i class="fa-solid fa-circle-exclamation"></i></div>
+                <h3>Oops, something went wrong</h3>
+                <p id="error-message">Could not fetch the release notes. Please check your network connection and try again.</p>
+                <button class="btn btn-secondary" id="btn-retry">
+                    <i class="fa-solid fa-rotate-right"></i> Retry Connection
+                </button>
+            </div>
+
+            <!-- Release Notes Feed -->
+            <div class="feed-container" id="feed-container" style="display: none;">
+                <!-- Filled dynamically by JavaScript -->
+            </div>
+            
+            <div class="no-results-state" id="no-results-state" style="display: none;">
+                <i class="fa-solid fa-magnifying-glass-minus"></i>
+                <h3>No matching release notes found</h3>
+                <p>Try searching for different keywords or clearing active filters.</p>
+                <button class="btn btn-secondary" id="btn-reset-search">Reset Search & Filters</button>
+            </div>
+        </main>
+
+        <footer class="app-footer-bar">
+            <p>BigQuery Release Notes Explorer &copy; 2026. Built with Python Flask &amp; CSS Glassmorphism.</p>
+            <div class="footer-links">
+                <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank"><i class="fa-solid fa-rss"></i> Original Feed</a>
+                <a href="https://cloud.google.com/bigquery/docs/release-notes" target="_blank"><i class="fa-solid fa-arrow-up-right-from-square"></i> GCP Release Page</a>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Twitter/X Share Composer Modal -->
+    <div class="modal-overlay" id="tweet-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-header-title">
+                    <i class="fa-brands fa-x-twitter"></i>
+                    <h2>Compose Post</h2>
+                </div>
+                <button class="btn-close-modal" id="btn-close-modal">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <!-- Mock Twitter Post Container -->
+                <div class="tweet-composer-box">
+                    <div class="tweet-user-profile">
+                        <img src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=150&h=150&q=80" alt="Avatar" class="tweet-avatar">
+                        <div class="tweet-user-info">
+                            <span class="user-name">Google Cloud Specialist</span>
+                            <span class="user-handle">@GCPDevTools</span>
+                        </div>
+                    </div>
+                    
+                    <div class="tweet-input-area">
+                        <textarea id="tweet-textarea" placeholder="What's happening in BigQuery?"></textarea>
+                    </div>
+                    
+                    <div class="tweet-card-preview" id="tweet-card-preview">
+                        <div class="preview-meta">
+                            <i class="fa-solid fa-database text-blue"></i>
+                            <span id="preview-date">June 15, 2026</span>
+                        </div>
+                        <p class="preview-excerpt" id="preview-text">Use Gemini Cloud Assist to analyze SQL queries and receive recommendations...</p>
+                        <span class="preview-link" id="preview-link">cloud.google.com/bigquery/...</span>
+                    </div>
+
+                    <div class="tweet-footer">
+                        <div class="tweet-char-count">
+                            <svg class="progress-ring" width="24" height="24">
+                                <circle class="progress-ring-bg" stroke="#1f2937" stroke-width="2" fill="transparent" r="10" cx="12" cy="12"/>
+                                <circle class="progress-ring-indicator" id="progress-ring-circle" stroke="#3b82f6" stroke-width="2" fill="transparent" r="10" cx="12" cy="12"/>
+                            </svg>
+                            <span id="char-counter">0 / 280</span>
+                        </div>
+                        
+                        <div class="tweet-actions">
+                            <button class="btn btn-secondary" id="btn-copy-tweet">
+                                <i class="fa-solid fa-copy"></i> Copy Text
+                            </button>
+                            <button class="btn btn-primary btn-tweet-action" id="btn-post-twitter">
+                                <i class="fa-brands fa-x-twitter"></i> Post to X
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast-container" id="toast-container"></div>
+</body>
+</html>
